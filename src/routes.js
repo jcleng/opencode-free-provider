@@ -191,6 +191,7 @@ export async function handleChatCompletions(req, res) {
         temperature: parsed.temperature,
         stream: true,
         topP: parsed.top_p,
+        reasoningEffort: parsed.reasoning_effort ?? parsed.reasoning?.effort, // bcat patch: pass the effort on
         signal: clientAbort.signal,
         timeoutMs,
         systemEnv,
@@ -212,6 +213,7 @@ export async function handleChatCompletions(req, res) {
         temperature: parsed.temperature,
         stream: false,
         topP: parsed.top_p,
+        reasoningEffort: parsed.reasoning_effort ?? parsed.reasoning?.effort, // bcat patch: pass the effort on
         signal: clientAbort.signal,
         timeoutMs,
         systemEnv,

@@ -364,16 +364,16 @@ export async function* translateStream(rawChunks, estimateInput) {
 
 // Build the chat.completions request body for OpenCode Zen, serializing the
 // agent's internal messages + tools into wire format.
-export function buildRequestBody({ model, messages, system, tools, maxTokens, temperature, stream, topP, systemEnv }) {
+export function buildRequestBody({ model, messages, system, tools, maxTokens, temperature, stream, topP, systemEnv, reasoningEffort }) {
   const wireMessages = serializeMessages(messages, system)
   const wireTools = mergeTools(tools)
-  return finalizeBody({ model, wireMessages, wireTools, maxTokens, temperature, topP, systemEnv })
+  return finalizeBody({ model, wireMessages, wireTools, maxTokens, temperature, topP, systemEnv, reasoningEffort })
 }
 
 // Build a request body from messages/tools that are ALREADY in OpenAI wire format
 // (used for server-side follow-up turns where we re-feed a running conversation
 // of assistant tool-call + tool-result messages).
-export function buildWireBody({ model, wireMessages, wireTools, maxTokens, temperature, topP, systemEnv }) {
+export function buildWireBody({ model, wireMessages, wireTools, maxTokens, temperature, topP, systemEnv, reasoningEffort }) {
   return finalizeBody({
     model,
     wireMessages,
@@ -382,6 +382,7 @@ export function buildWireBody({ model, wireMessages, wireTools, maxTokens, tempe
     temperature,
     topP,
     systemEnv,
+    reasoningEffort,
   })
 }
 
@@ -460,7 +461,7 @@ export function injectOpencodeSystemEnv(messages, env = {}) {
   return out
 }
 
-function finalizeBody({ model, wireMessages, wireTools, maxTokens, temperature, topP, systemEnv }) {
+function finalizeBody({ model, wireMessages, wireTools, maxTokens, temperature, topP, systemEnv, reasoningEffort }) {
   // Drop malformed assistant tool_calls (missing function.name) and the orphan
   // tool results that reference them, so the upstream request stays valid. See
   // sanitizeWireMessages for the full rationale (this is the single chokepoint
@@ -477,6 +478,7 @@ function finalizeBody({ model, wireMessages, wireTools, maxTokens, temperature, 
     max_tokens: maxTokens,
     top_p: topP ?? 0.95,
     ...(temperature !== undefined && temperature !== null ? { temperature } : {}),
+    ...(typeof reasoningEffort === 'string' && /^[a-z]{2,10}$/.test(reasoningEffort) ? { reasoning_effort: reasoningEffort } : {}),
     tools: wireTools,
     tool_choice: 'auto',
   }
