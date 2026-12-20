@@ -265,7 +265,7 @@ function fingerprintHeaders(fp) {
  */
 export async function* relayChatCompletions(opts) {
   const {
-    model, messages, system, tools, maxTokens, temperature, stream, topP, signal, timeoutMs,
+    model, messages, system, tools, maxTokens, temperature, stream, topP, signal, timeoutMs, reasoningEffort,
   } = opts
 
   // The free-tier quota is per IP/account and resets on a schedule. While it is
@@ -286,7 +286,7 @@ export async function* relayChatCompletions(opts) {
   const baseBody = buildRequestBody({
     model, messages, system, tools,
     maxTokens: maxTokens || DEFAULT_MAX_TOKENS,
-    temperature, stream: true, topP, systemEnv,
+    temperature, stream: true, topP, systemEnv, reasoningEffort,
   })
 
   // The wire conversation we keep re-sending to upstream (starts as the request
@@ -394,7 +394,7 @@ export async function* relayChatCompletions(opts) {
  * execution) until the model yields either real agent work or a final answer.
  */
 async function runTranslateLoop(firstResponse, opts, wireMessages, wireTools, clientToolNames, fpHeaders) {
-  const { model, maxTokens, temperature, topP, timeoutMs, systemEnv } = opts
+  const { model, maxTokens, temperature, topP, timeoutMs, systemEnv, reasoningEffort } = opts
   let wire = [...wireMessages]
   let response = firstResponse
 
@@ -450,7 +450,7 @@ async function runTranslateLoop(firstResponse, opts, wireMessages, wireTools, cl
         response = await fetch(`${getOpencodeBase()}/chat/completions`, {
           method: 'POST', headers: fingerprintHeaders(fpHeaders),
           body: JSON.stringify(buildWireBody({
-            model, wireMessages: wire, wireTools, maxTokens: maxTokens || DEFAULT_MAX_TOKENS, temperature, topP, systemEnv,
+            model, wireMessages: wire, wireTools, maxTokens: maxTokens || DEFAULT_MAX_TOKENS, temperature, topP, systemEnv, reasoningEffort,
           })),
           signal: noteController.signal,
         })
